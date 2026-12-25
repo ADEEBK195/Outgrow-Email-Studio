@@ -599,6 +599,34 @@ tbody tr:last-child td {
   font-size: var(--text-sm);
 }
 
+.tab-badge {
+  margin-inline-start: var(--space-2xs);
+  padding: 0 var(--space-2xs);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent-2);
+  color: var(--color-cotton);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.snippet-block {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.snippet-code {
+  margin: 0;
+  padding: var(--space-sm);
+  border-radius: var(--radius-input);
+  background-color: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
 .state-box {
   padding: var(--space-xl) var(--space-lg);
   text-align: center;

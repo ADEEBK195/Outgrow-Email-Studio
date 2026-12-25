@@ -136,6 +136,15 @@ async function handleApi(req, res, urlObj) {
     return;
   }
 
+  const batchFollowUpMatch = pathname.match(/^\/api\/batches\/(\d+)\/followup-done$/);
+  if (req.method === 'POST' && batchFollowUpMatch) {
+    const body = await readBody(req);
+    const db = store.loadDb();
+    const batch = store.setBatchFollowUpDone(db, Number(batchFollowUpMatch[1]), body.done !== false);
+    sendJson(res, 200, { ok: true, batch, state: buildState(db) });
+    return;
+  }
+
   if (req.method === 'POST' && pathname === '/api/quick-generate') {
     const body = await readBody(req);
     const rawLi = String(body.linkedinInput || body.linkedinUrl || body.linkedinId || '').trim();

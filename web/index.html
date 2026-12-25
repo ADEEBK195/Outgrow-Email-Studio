@@ -27,6 +27,7 @@
         <div class="groove" role="tablist" aria-label="Views">
           <button type="button" role="tab" id="tab-quick" aria-selected="true" data-view="quick">Bulk Run</button>
           <button type="button" role="tab" id="tab-saved" aria-selected="false" data-view="saved">Saved (<span id="saved-count">0</span>)</button>
+          <button type="button" role="tab" id="tab-followups" aria-selected="false" data-view="followups">Follow-ups<span id="fu-due-badge" class="tab-badge" hidden>0</span></button>
         </div>
         <button type="button" id="btn-theme-toggle" class="btn btn--card btn--sm" aria-label="Toggle dark theme">Dark</button>
       </div>
@@ -180,6 +181,61 @@
             <button type="button" id="btn-save-model" class="btn btn--ink btn--sm">Save</button>
           </div>
           <div id="proofs-list" class="proof-list"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- VIEW 3: FOLLOW-UPS & MAILER SNIPPETS -->
+    <section id="view-followups" role="tabpanel" aria-labelledby="tab-followups" hidden class="saved-stack">
+      <div class="stock table-wrapper" tabindex="0" role="region" aria-label="Batch follow-up schedule">
+        <table>
+          <thead>
+            <tr>
+              <th>Batch</th>
+              <th>Contacts</th>
+              <th>Sent</th>
+              <th>Due (+5d)</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="followups-tbody"></tbody>
+        </table>
+      </div>
+
+      <details class="stock details-panel">
+        <summary>Mailer HTML &amp; subject snippets</summary>
+        <div class="details-inner">
+          <div class="snippet-block">
+            <div class="block-head">
+              <strong>Email 1</strong>
+              <div class="btn-row">
+                <button type="button" class="btn btn--card btn--sm" data-copy-snippet="init-subj">Copy subject</button>
+                <button type="button" class="btn btn--card btn--sm" data-copy-snippet="init-html">Copy HTML</button>
+              </div>
+            </div>
+            <pre class="snippet-code" id="snip-init-subj">{{data.initialSubject}}</pre>
+            <pre class="snippet-code" id="snip-init-html">&lt;p style="margin:0 0 12px 0"&gt;{{data.initialP1}}&lt;/p&gt;
+&lt;p style="margin:0 0 12px 0"&gt;{{data.initialP2}}&lt;/p&gt;
+&lt;p style="margin:0 0 12px 0"&gt;{{data.initialP3}}&lt;/p&gt;
+&lt;p style="margin:0 0 12px 0"&gt;{{data.initialP4}}&lt;/p&gt;
+&lt;p style="margin:0 0 4px 0"&gt;{{data.initialP5}}&lt;/p&gt;</pre>
+          </div>
+
+          <div class="snippet-block">
+            <div class="block-head">
+              <strong>Follow-up (Day 5)</strong>
+              <div class="btn-row">
+                <button type="button" class="btn btn--card btn--sm" data-copy-snippet="fu-subj">Copy subject</button>
+                <button type="button" class="btn btn--card btn--sm" data-copy-snippet="fu-html">Copy HTML</button>
+              </div>
+            </div>
+            <pre class="snippet-code" id="snip-fu-subj">{{data.followUpSubject}}</pre>
+            <pre class="snippet-code" id="snip-fu-html">&lt;p style="margin:0 0 12px 0"&gt;{{data.followUpP1}}&lt;/p&gt;
+&lt;p style="margin:0 0 12px 0"&gt;{{data.followUpP2}}&lt;/p&gt;
+&lt;p style="margin:0 0 12px 0"&gt;{{data.followUpP3}}&lt;/p&gt;
+&lt;p style="margin:0 0 4px 0"&gt;{{data.followUpP4}}&lt;/p&gt;</pre>
+          </div>
         </div>
       </details>
     </section>

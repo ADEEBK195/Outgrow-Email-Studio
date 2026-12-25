@@ -49,14 +49,23 @@ function gmailUrl(email, subject, body) {
 function setView(view) {
   $('#tab-quick').setAttribute('aria-selected', String(view === 'quick'));
   $('#tab-saved').setAttribute('aria-selected', String(view === 'saved'));
+  $('#tab-followups').setAttribute('aria-selected', String(view === 'followups'));
   $('#view-quick').hidden = view !== 'quick';
   $('#view-saved').hidden = view !== 'saved';
+  $('#view-followups').hidden = view !== 'followups';
   if (view === 'saved') renderSaved();
+  if (view === 'followups') renderFollowUps();
 }
 
 function renderHeader() {
   const leads = state?.leads || [];
   $('#saved-count').textContent = leads.length;
+  const dueCount = state?.batchSummary?.followUpsDueCount || 0;
+  const badge = $('#fu-due-badge');
+  if (badge) {
+    badge.textContent = dueCount;
+    badge.hidden = dueCount === 0;
+  }
   const model = state?.defaultModel || state?.llmStatus?.model || 'nvidia/nemotron-3.5-lightning-30b-a3b';
   const nvOk = state?.llmStatus?.configured;
   const enr = state?.enrichmentStatus;
@@ -99,7 +108,8 @@ function renderResult(lead) {
     `<li class="fig tag ${c.followUpWordCountOk ? 'tag--ok' : 'tag--warn'}">Follow-up ${c.followUpWordCount ?? 0}w</li>`,
     `<li class="tag ${c.buzzwordsFound?.length ? 'tag--warn' : 'tag--ok'}">${c.buzzwordsFound?.length ? 'Buzzwords found' : 'No buzzwords'}</li>`,
     `<li class="tag ${c.hasPricingOrRoi ? 'tag--warn' : 'tag--ok'}">${c.hasPricingOrRoi ? 'Check pricing' : 'No pricing'}</li>`,
-    `<li class="tag ${c.unapprovedProofsFound?.length ? 'tag--warn' : 'tag--ok'}">${c.unapprovedProofsFound?.length ? 'Proof locked' : 'Proof clean'}</li>`
+    `<li class="tag ${c.unapprovedProofsFound?.length ? 'tag--warn' : 'tag--ok'}">${c.unapprovedProofsFound?.length ? 'Proof locked' : 'Proof clean'}</li>`,
+    `<li class="tag ${(c.formattingIssues?.length || c.fakeReplyFound) ? 'tag--warn' : 'tag--ok'}">${c.formattingIssues?.length ? 'Check spacing' : (c.fakeReplyFound ? 'Check follow-up' : 'Spacing clean')}</li>`
   ].join('');
 
   pickSubject = d.selectedSubject === 'B' ? 'B' : 'A';
@@ -131,6 +141,40 @@ function updateSubjectView() {
   $('#res-pick-b').setAttribute('aria-pressed', String(pickSubject === 'B'));
   $('#res-subject').textContent = `Subject: ${subj}`;
   $('#btn-res-gmail').href = gmailUrl(currentLead.email, subj, p.body || '');
+}
+
+function renderFollowUps() {
+  const batches = state?.batchSummary?.batches || [];
+  const tbody = $('#followups-tbody');
+  if (!tbody) return;
+  if (!batches.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="padding:20px; color:var(--color-muted); text-align:center;">No exported batches yet.</td></tr>';
+    return;
+  }
+  const sorted = [...batches].sort((a, b) => {
+    const rank = { overdue: 0, due: 1, upcoming: 2, done: 3 };
+    return (rank[a.dueState] ?? 4) - (rank[b.dueState] ?? 4) || a.batchNumber - b.batchNumber;
+  });
+  tbody.innerHTML = sorted.map((b) => {
+    let statusHtml = `<span class="tag">In ${b.daysLeft}d</span>`;
+    if (b.dueState === 'done') statusHtml = '<span class="tag tag--ok">Done</span>';
+    else if (b.dueState === 'overdue') statusHtml = `<span class="tag tag--warn">Overdue ${Math.abs(b.daysLeft)}d</span>`;
+    else if (b.dueState === 'due') statusHtml = '<span class="stamp">Due today</span>';
+    return `
+      <tr>
+        <th scope="row">Batch ${esc(b.batchNumber)}</th>
+        <td data-label="Contacts"><span class="fig">${esc(b.count)}</span></td>
+        <td data-label="Sent"><span class="fig">${esc(b.date)}</span></td>
+        <td data-label="Due (+5d)"><span class="fig">${esc(b.followUpDueDate)}</span></td>
+        <td data-label="Status">${statusHtml}</td>
+        <td data-label="Actions">
+          <div class="btn-row">
+            <button type="button" class="btn btn--card btn--sm" data-export-batch="${esc(b.batchNumber)}">Export CSV</button>
+            <button type="button" class="btn ${b.followUpDone ? 'btn--quiet' : 'btn--ink'} btn--sm" data-batch-done="${esc(b.batchNumber)}" data-next-done="${!b.followUpDone}">${b.followUpDone ? 'Undo' : 'Mark done'}</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
 }
 
 function renderSaved() {
@@ -501,6 +545,36 @@ function wireEvents() {
       state = res.state;
       renderSaved();
       showToast('Proof lock updated.');
+      return;
+    }
+    const expBatchBtn = e.target.closest('[data-export-batch]');
+    if (expBatchBtn) {
+      await downloadMailerBatch(expBatchBtn.dataset.exportBatch);
+      renderFollowUps();
+      return;
+    }
+    const doneBtn = e.target.closest('[data-batch-done]');
+    if (doneBtn) {
+      const res = await api(`/api/batches/${encodeURIComponent(doneBtn.dataset.batchDone)}/followup-done`, {
+        method: 'POST',
+        body: JSON.stringify({ done: doneBtn.dataset.nextDone === 'true' })
+      });
+      state = res.state;
+      renderHeader();
+      renderFollowUps();
+      showToast(doneBtn.dataset.nextDone === 'true' ? 'Follow-up marked done.' : 'Follow-up reopened.');
+      return;
+    }
+    const copySnipBtn = e.target.closest('[data-copy-snippet]');
+    if (copySnipBtn) {
+      const map = {
+        'init-subj': $('#snip-init-subj')?.textContent || '',
+        'init-html': $('#snip-init-html')?.textContent || '',
+        'fu-subj': $('#snip-fu-subj')?.textContent || '',
+        'fu-html': $('#snip-fu-html')?.textContent || ''
+      };
+      await navigator.clipboard.writeText(map[copySnipBtn.dataset.copySnippet] || '');
+      showToast('Copied.');
     }
   });
 }
