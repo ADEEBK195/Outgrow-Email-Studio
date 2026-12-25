@@ -1,0 +1,10 @@
+{
+  "name": "outgrow-email-campaign-studio",
+  "version": "1.0.0",
+  "description": "Standalone OutGrow cold email campaign studio built around LinkedIn IDs, verified profile/website facts, NVIDIA LLM drafting, and guardrail checks.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "PRIVATE"
+}

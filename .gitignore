@@ -1,0 +1,8 @@
+.env
+.env.local
+.env.*.local
+data/
+*.csv
+*.backup*.json
+node_modules/
+*.log

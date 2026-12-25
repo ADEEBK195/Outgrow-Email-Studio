@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OutGrow Email Studio</title>
+  <meta name="description" content="Bulk cold email studio with NVIDIA multi-model failover, optional Apollo or PDL auto-enrichment, company website research, and OutGrow guardrail checks.">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">OG</span>
+        <div class="brand-text">
+          <p class="brand-title">OutGrow Email Studio</p>
+          <p class="brand-sub" id="model-subtitle">Checking NVIDIA model</p>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <div class="groove" role="tablist" aria-label="Views">
+          <button type="button" role="tab" id="tab-quick" aria-selected="true" data-view="quick">Bulk Run</button>
+          <button type="button" role="tab" id="tab-saved" aria-selected="false" data-view="saved">Saved (<span id="saved-count">0</span>)</button>
+        </div>
+        <button type="button" id="btn-theme-toggle" class="btn btn--card btn--sm" aria-label="Toggle dark theme">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-shell">
+    <div id="global-error" class="error-banner" hidden role="alert"></div>
+
+    <!-- VIEW 1: ONE-BOX BULK RUN -->
+    <section id="view-quick" role="tabpanel" aria-labelledby="tab-quick" class="quick-stack">
+      <form id="bulk-run-form" class="stock sheet-pad">
+        <div class="sheet-head">
+          <h1>Paste your list and generate emails</h1>
+          <p class="hint">Drop 1 or 500 lines below: LinkedIn IDs with work emails, company websites, or an enriched CSV export. Zero manual profile copy-pasting needed.</p>
+        </div>
+
+        <div class="status-row">
+          <span class="tag" id="pill-nvidia">NVIDIA AI: checking</span>
+          <span class="tag" id="pill-enrich">LinkedIn lookup: checking</span>
+        </div>
+
+        <label>
+          <div class="inline-head">
+            <span>LinkedIn IDs, work emails, websites, or CSV rows</span>
+            <label class="btn btn--card btn--sm" style="cursor: pointer;">
+              Upload CSV
+              <input type="file" id="bulk-csv-file" accept=".csv,text/csv" class="visually-hidden">
+            </label>
+          </div>
+          <textarea id="bulk-input" rows="7" placeholder="jordan-miller-123 | jordan@lonestarrealty.com&#10;priya-shah-456 | https://austinbuild.com | Priya Shah | Austin Build&#10;https://www.linkedin.com/in/marcus-lee-789/ | marcus@apexsupply.com&#10;(Or upload/paste a full CSV with headers)"></textarea>
+        </label>
+
+        <details class="details-block" id="enrich-help">
+          <summary>Have bare LinkedIn IDs only (no email or website)? See 2 zero-copy-paste options</summary>
+          <div class="help-copy">
+            <p><strong>Option 1 (Fully automatic in this app):</strong> Add <code>APOLLO_API_KEY=...</code> or <code>PDL_API_KEY=...</code> to local <code>.env</code>. Every bare LinkedIn ID is then enriched legally via official API and drafted automatically.</p>
+            <p><strong>Option 2 (No API key):</strong> Run your LinkedIn ID CSV through Apollo or Clay export once to attach work emails or company websites, then drop that CSV right into the box above and click <strong>Auto-enrich &amp; generate</strong>.</p>
+          </div>
+        </details>
+
+        <div id="batch-bar" class="batch-status" hidden role="status" aria-live="polite">
+          <span id="batch-text">Preparing</span>
+          <span class="fig" id="batch-count">0 / 0</span>
+          <button type="button" id="btn-batch-stop" class="btn btn--card btn--sm">Stop</button>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" id="btn-bulk-clear" class="btn btn--quiet">Clear</button>
+          <button type="submit" id="btn-bulk-go" class="btn btn--ink btn--lg">Auto-enrich &amp; generate</button>
+        </div>
+      </form>
+
+      <article id="quick-result" class="stock sheet-pad" hidden aria-live="polite">
+        <div class="result-top">
+          <div>
+            <h2 id="res-name">Latest draft</h2>
+            <p class="hint" id="res-meta"></p>
+          </div>
+          <span id="res-status-stamp" class="stamp">Saved</span>
+        </div>
+
+        <ul class="checks-list" id="res-checks"></ul>
+
+        <section class="email-block">
+          <div class="block-head">
+            <strong>Primary cold email</strong>
+            <div class="btn-row">
+              <span class="fig tag" id="res-init-words">0 words</span>
+              <div class="groove" role="group" aria-label="Subject line choice">
+                <button type="button" id="res-pick-a" aria-pressed="true">Subject A</button>
+                <button type="button" id="res-pick-b" aria-pressed="false">Subject B</button>
+              </div>
+            </div>
+          </div>
+          <div class="subject-display" id="res-subject"></div>
+          <pre class="email-body" id="res-body"></pre>
+          <div class="btn-row">
+            <button type="button" id="btn-copy-email" class="btn btn--ink btn--sm">Copy email</button>
+            <a id="btn-res-gmail" class="btn btn--card btn--sm" target="_blank" rel="noopener noreferrer" href="#">Open in Gmail</a>
+            <button type="button" id="btn-copy-followup" class="btn btn--card btn--sm">Copy follow-up</button>
+            <button type="button" id="btn-copy-all" class="btn btn--card btn--sm">Copy all</button>
+          </div>
+        </section>
+
+        <section class="email-block">
+          <div class="block-head">
+            <strong>Day 4 to 5 follow-up</strong>
+            <span class="fig tag" id="res-fu-words">0 words</span>
+          </div>
+          <div class="subject-display" id="res-fu-subject"></div>
+          <pre class="email-body" id="res-fu-body"></pre>
+        </section>
+
+        <details class="details-block">
+          <summary>Prospect brief &amp; source facts</summary>
+          <dl class="kv-grid" id="res-brief"></dl>
+        </details>
+      </article>
+    </section>
+
+    <!-- VIEW 2: SAVED DRAFTS & SETTINGS -->
+    <section id="view-saved" role="tabpanel" aria-labelledby="tab-saved" hidden class="saved-stack">
+      <div class="toolbar">
+        <div class="inline-row" style="flex: 1; min-inline-size: 240px;">
+          <input type="search" id="saved-search" aria-label="Search saved drafts" placeholder="Search name, company, email, or LinkedIn ID">
+          <select id="saved-batch-filter" aria-label="Filter by batch" style="inline-size: auto; min-inline-size: 165px;">
+            <option value="all">All batches</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-draft-queued" class="btn btn--ink btn--sm">Draft queued</button>
+          <button type="button" id="btn-export-new-batch" class="btn btn--card btn--sm">Export Batch 1</button>
+          <button type="button" id="btn-redownload-batch" class="btn btn--card btn--sm" hidden>Re-download batch</button>
+          <a class="btn btn--card btn--sm" href="/api/export-csv?status=all" download>Export all CSV</a>
+        </div>
+      </div>
+
+      <div id="saved-empty" class="stock state-box" hidden>
+        <h2>No saved leads yet</h2>
+        <p>Every lead you run on the Bulk Run tab is saved here with its generated email, follow-up, guardrail status, and one-click Gmail link.</p>
+        <button type="button" class="btn btn--ink" id="btn-go-generate">Go to Bulk Run</button>
+      </div>
+
+      <div id="saved-table-wrap" class="stock table-wrapper" tabindex="0" role="region" aria-label="Saved email drafts" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th>Lead</th>
+              <th>LinkedIn ID</th>
+              <th>Email / Site</th>
+              <th>Words</th>
+              <th>Batch</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="saved-tbody"></tbody>
+        </table>
+      </div>
+
+      <details class="stock details-panel">
+        <summary>Model settings &amp; non-US proof locks</summary>
+        <div class="details-inner">
+          <div class="inline-row">
+            <span id="settings-llm-badge" class="tag">Checking</span>
+            <select id="settings-model-select" aria-label="NVIDIA model">
+              <option value="">Default (.env)</option>
+            </select>
+            <button type="button" id="btn-load-models" class="btn btn--card btn--sm">Load models</button>
+            <button type="button" id="btn-save-model" class="btn btn--ink btn--sm">Save</button>
+          </div>
+          <div id="proofs-list" class="proof-list"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
