@@ -86,6 +86,31 @@ function renderHeader() {
   }
 }
 
+const AUDIT_FORM_URL = 'https://www.letsoutgrow.com/book-an-audit';
+
+function formatFollowUpText(body) {
+  const clean = String(body || '').trim();
+  if (!clean || /book-an-audit/i.test(clean)) return clean;
+  const parts = clean.split(/\r?\n\s*\r?\n/);
+  if (/^best,$/i.test((parts[parts.length - 1] || '').trim())) {
+    const signOff = parts.pop();
+    return [...parts, `Or answer a few quick questions here: ${AUDIT_FORM_URL}`, signOff].join('\n\n');
+  }
+  return `${clean}\n\nOr answer a few quick questions here: ${AUDIT_FORM_URL}`;
+}
+
+function renderFollowUpPreviewHtml(body) {
+  const clean = String(body || '').trim();
+  if (!clean || /book-an-audit/i.test(clean)) return esc(clean);
+  const parts = clean.split(/\r?\n\s*\r?\n/);
+  const linkLine = `Or <a href="${esc(AUDIT_FORM_URL)}" target="_blank" rel="noopener noreferrer">answer a few quick questions here</a>.`;
+  if (/^best,$/i.test((parts[parts.length - 1] || '').trim())) {
+    const signOff = parts.pop();
+    return `${esc(parts.join('\n\n'))}\n\n${linkLine}\n\n${esc(signOff)}`;
+  }
+  return `${esc(clean)}\n\n${linkLine}`;
+}
+
 function renderResult(lead) {
   currentLead = lead;
   const box = $('#quick-result');
@@ -119,7 +144,7 @@ function renderResult(lead) {
   $('#res-fu-words').textContent = `${c.followUpWordCount ?? 0} words`;
   $('#res-body').textContent = p.body || '';
   $('#res-fu-subject').textContent = `Subject: ${f.subject || ''}`;
-  $('#res-fu-body').textContent = f.body || '';
+  $('#res-fu-body').innerHTML = renderFollowUpPreviewHtml(f.body || '');
 
   $('#res-brief').innerHTML = [
     ['Title & company', b.titleAndCompany || 'Not provided'],
@@ -183,6 +208,14 @@ function renderSaved() {
   const queuedCount = leads.filter((l) => l.status === 'Queued').length;
   $('#btn-draft-queued').textContent = queuedCount ? `Draft queued (${queuedCount})` : 'Draft queued';
   $('#btn-draft-queued').disabled = batchRunning || !queuedCount;
+
+  const unexpDraftedCount = leads.filter((l) => !l.batchNumber && !['Sent', 'Replied', 'DNC'].includes(l.status) && l.draft).length;
+  const resetBtn = $('#btn-reset-unexported');
+  if (resetBtn) {
+    resetBtn.hidden = false;
+    resetBtn.disabled = batchRunning || unexpDraftedCount === 0;
+    resetBtn.textContent = unexpDraftedCount ? `Reset drafts (${unexpDraftedCount})` : 'Reset drafts';
+  }
 
   const newBatchBtn = $('#btn-export-new-batch');
   if (newBatchBtn) {
@@ -431,6 +464,21 @@ function wireEvents() {
     await processLeadIds(ids);
   });
 
+  $('#btn-reset-unexported')?.addEventListener('click', async () => {
+    const count = (state?.leads || []).filter((l) => !l.batchNumber && !['Sent', 'Replied', 'DNC'].includes(l.status) && l.draft).length;
+    if (!count || batchRunning) return;
+    if (!confirm(`Reset ${count} unexported draft(s) back to Queued?\n\nExported batches stay untouched, and fetched website data is kept.`)) return;
+    try {
+      const res = await api('/api/leads/reset-unexported', { method: 'POST' });
+      state = res.state;
+      renderHeader();
+      renderSaved();
+      showToast(`Reset ${res.resetCount} draft(s) to Queued.`);
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
   $('#res-pick-a').addEventListener('click', () => { pickSubject = 'A'; updateSubjectView(); });
   $('#res-pick-b').addEventListener('click', () => { pickSubject = 'B'; updateSubjectView(); });
 
@@ -445,7 +493,7 @@ function wireEvents() {
   $('#btn-copy-followup').addEventListener('click', async () => {
     if (!currentLead?.draft) return;
     const f = currentLead.draft.followUpEmail || {};
-    await navigator.clipboard.writeText(`Subject: ${f.subject || ''}\n\n${f.body || ''}`);
+    await navigator.clipboard.writeText(`Subject: ${f.subject || ''}\n\n${formatFollowUpText(f.body || '')}`);
     showToast('Follow-up copied.');
   });
 

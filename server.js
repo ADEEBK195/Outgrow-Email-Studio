@@ -380,11 +380,13 @@ async function handleApi(req, res, urlObj) {
       return;
     }
 
+    const colleagueContext = store.getColleagueContext(db.leads, lead);
     const draft = await llm.generateEmailSequence(lead, {
       approvedProofs: db.proofs,
       model: db.meta.defaultModel || '',
       voiceOverride: lead.founderSender || 'auto',
-      segmentOverride: lead.segment || 'auto'
+      segmentOverride: lead.segment || 'auto',
+      colleagueContext
     });
     lead = store.normalizeLead(
       {
@@ -399,6 +401,13 @@ async function handleApi(req, res, urlObj) {
     db.leads[idx] = lead;
     store.saveDb(db);
     sendJson(res, 200, { ok: true, needsData: false, enrichedBy, lead, state: buildState(db) });
+    return;
+  }
+
+  if (req.method === 'POST' && pathname === '/api/leads/reset-unexported') {
+    const db = store.loadDb();
+    const resetCount = store.resetUnexportedDrafts(db);
+    sendJson(res, 200, { ok: true, resetCount, state: buildState(db) });
     return;
   }
 
@@ -506,11 +515,13 @@ async function handleApi(req, res, urlObj) {
         )
       : current;
 
+    const colleagueContext = store.getColleagueContext(db.leads, patched);
     const draft = await llm.generateEmailSequence(patched, {
       approvedProofs: db.proofs,
       model: body.model || db.meta.defaultModel || '',
       voiceOverride: body.founderSender || 'auto',
-      segmentOverride: body.segment || 'auto'
+      segmentOverride: body.segment || 'auto',
+      colleagueContext
     });
     const nextStatus = ['Sent', 'Replied', 'DNC'].includes(patched.status) ? patched.status : 'Drafted';
     db.leads[idx] = store.normalizeLead({ draft, status: nextStatus }, patched, 1, db.proofs);
