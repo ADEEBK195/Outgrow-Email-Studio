@@ -140,7 +140,6 @@
         </div>
         <div class="btn-row">
           <button type="button" id="btn-draft-queued" class="btn btn--ink btn--sm">Draft queued</button>
-          <button type="button" id="btn-reset-unexported" class="btn btn--card btn--sm">Reset drafts</button>
           <button type="button" id="btn-export-new-batch" class="btn btn--card btn--sm">Export Batch 1</button>
           <button type="button" id="btn-redownload-batch" class="btn btn--card btn--sm" hidden>Re-download batch</button>
           <a class="btn btn--card btn--sm" href="/api/export-csv?status=all" download>Export all CSV</a>
@@ -171,7 +170,7 @@
       </div>
 
       <details class="stock details-panel">
-        <summary>Model settings &amp; non-US proof locks</summary>
+        <summary>Model settings, proof locks &amp; reset</summary>
         <div class="details-inner">
           <div class="inline-row">
             <span id="settings-llm-badge" class="tag">Checking</span>
@@ -182,6 +181,10 @@
             <button type="button" id="btn-save-model" class="btn btn--ink btn--sm">Save</button>
           </div>
           <div id="proofs-list" class="proof-list"></div>
+          <div class="proof-row" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--color-rule, #e5e1db);">
+            <span class="hint" style="margin: 0;">Reset unexported drafts back to Queued (keeps exported batches &amp; website data)</span>
+            <button type="button" id="btn-reset-unexported" class="btn btn--quiet btn--sm">Reset drafts</button>
+          </div>
         </div>
       </details>
     </section>
