@@ -70,18 +70,19 @@ function renderHeader() {
   const nvOk = state?.llmStatus?.configured;
   const enr = state?.enrichmentStatus;
 
-  $('#model-subtitle').textContent = nvOk ? `Active model: ${model} (failover on)` : 'NVIDIA key missing in .env';
+  const shortModel = model.includes('/') ? model.split('/').slice(1).join('/') : model;
+  $('#model-subtitle').textContent = nvOk ? `${shortModel} · failover on` : 'NVIDIA key missing in .env';
 
   const pillNv = $('#pill-nvidia');
-  pillNv.textContent = nvOk ? `NVIDIA AI ready (${model})` : 'NVIDIA AI key missing';
+  pillNv.textContent = nvOk ? `NVIDIA ready · ${shortModel}` : 'NVIDIA key missing';
   pillNv.className = `tag ${nvOk ? 'tag--ok' : 'tag--warn'}`;
 
   const pillEn = $('#pill-enrich');
   if (enr?.configured) {
-    pillEn.textContent = `Auto-lookup: ${enr.provider.toUpperCase()} ready`;
+    pillEn.textContent = `Lookup: ${enr.provider.toUpperCase()} ready`;
     pillEn.className = 'tag tag--ok';
   } else {
-    pillEn.textContent = 'Bare LinkedIn lookup: add Apollo or PDL key, or include email / site / CSV';
+    pillEn.textContent = 'Bare LinkedIn lookup off (use email, site, or CSV)';
     pillEn.className = 'tag tag--warn';
   }
 }
@@ -192,7 +193,7 @@ function renderFollowUps() {
         <td data-label="Sent"><span class="fig">${esc(b.date)}</span></td>
         <td data-label="Due (+5d)"><span class="fig">${esc(b.followUpDueDate)}</span></td>
         <td data-label="Status">${statusHtml}</td>
-        <td data-label="Actions">
+        <td data-label="Actions" class="cell-actions">
           <div class="btn-row">
             <button type="button" class="btn btn--card btn--sm" data-export-batch="${esc(b.batchNumber)}">Export CSV</button>
             <button type="button" class="btn ${b.followUpDone ? 'btn--quiet' : 'btn--ink'} btn--sm" data-batch-done="${esc(b.batchNumber)}" data-next-done="${!b.followUpDone}">${b.followUpDone ? 'Undo' : 'Mark done'}</button>
@@ -273,12 +274,12 @@ function renderSaved() {
               <span class="cell-primary">${esc(l.name || l.linkedinId || l.id)}</span>
               <span class="cell-sub">${esc(l.company || l.currentTitle || '')}</span>
             </th>
-            <td data-label="LinkedIn ID">${l.linkedinUrl ? `<a href="${esc(l.linkedinUrl)}" target="_blank" rel="noopener noreferrer">${esc(l.linkedinId)}</a>` : 'None'}</td>
+            <td data-label="LinkedIn ID">${l.linkedinUrl ? `<a class="cell-link" href="${esc(l.linkedinUrl)}" target="_blank" rel="noopener noreferrer">${esc(l.linkedinId)}</a>` : '<span class="cell-sub">None</span>'}</td>
             <td data-label="Email / Site"><span>${esc(l.email || 'No email')}</span>${l.companyWebsite ? `<span class="cell-sub">${esc(l.companyWebsite.replace(/^https?:\/\//, ''))}</span>` : ''}</td>
-            <td data-label="Words"><span class="fig">${l.draft ? `${c.initialWordCount ?? 0}w / ${c.followUpWordCount ?? 0}w` : 'None'}</span></td>
-            <td data-label="Batch">${batchTag}</td>
-            <td data-label="Status"><span class="tag">${esc(l.status)}</span></td>
-            <td data-label="Actions">
+            <td data-label="Words" class="cell-nowrap"><span class="fig">${l.draft ? `${c.initialWordCount ?? 0}w / ${c.followUpWordCount ?? 0}w` : '—'}</span></td>
+            <td data-label="Batch" class="cell-nowrap">${batchTag}</td>
+            <td data-label="Status" class="cell-nowrap"><span class="tag">${esc(l.status)}</span></td>
+            <td data-label="Actions" class="cell-actions">
               <div class="btn-row">
                 ${l.draft ? `<button type="button" class="btn btn--card btn--sm" data-view-lead="${esc(l.id)}">Open</button>` : `<button type="button" class="btn btn--card btn--sm" data-run-one="${esc(l.id)}">Run</button>`}
                 ${l.draft ? `<a class="btn btn--card btn--sm" href="${esc(gmailUrl(l.email, subj, p.body || ''))}" target="_blank" rel="noopener noreferrer">Gmail</a>` : ''}
@@ -380,7 +381,10 @@ function applyTheme(theme) {
   const mode = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = mode;
   const btn = $('#btn-theme-toggle');
-  if (btn) btn.textContent = mode === 'dark' ? 'Light' : 'Dark';
+  if (btn) {
+    btn.textContent = mode === 'dark' ? 'Light' : 'Dark';
+    btn.setAttribute('aria-label', mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  }
   try { localStorage.setItem('outgrow-email-theme', mode); } catch {}
 }
 
@@ -410,7 +414,7 @@ function wireEvents() {
     const file = e.target.files?.[0];
     if (!file) return;
     $('#bulk-input').value = await file.text();
-    showToast(`Loaded ${file.name}. Click Auto-enrich & generate.`);
+    showToast(`Loaded ${file.name}. Click Generate emails.`);
   });
 
   $('#btn-bulk-clear').addEventListener('click', () => {
@@ -447,13 +451,13 @@ function wireEvents() {
         showToast(`All rows already exist (${imp.skipped} skipped).`);
         return;
       }
-      btn.textContent = 'Auto-enrich & generate';
+      btn.textContent = 'Generate emails';
       await processLeadIds(targetIds);
     } catch (err) {
       showError(err.message);
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Auto-enrich & generate';
+      btn.textContent = 'Generate emails';
     }
   });
 

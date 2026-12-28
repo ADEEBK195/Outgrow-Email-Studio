@@ -42,7 +42,7 @@
       <form id="bulk-run-form" class="stock sheet-pad">
         <div class="sheet-head">
           <h1>Paste your list and generate emails</h1>
-          <p class="hint">Drop 1 or 500 lines below: LinkedIn IDs with work emails, company websites, or an enriched CSV export. Zero manual profile copy-pasting needed.</p>
+          <p class="hint">Paste LinkedIn IDs with work emails, company websites, or upload a CSV</p>
         </div>
 
         <div class="status-row">
@@ -53,19 +53,19 @@
         <label>
           <div class="inline-head">
             <span>LinkedIn IDs, work emails, websites, or CSV rows</span>
-            <label class="btn btn--card btn--sm" style="cursor: pointer;">
+            <label class="btn btn--card btn--sm">
               Upload CSV
               <input type="file" id="bulk-csv-file" accept=".csv,text/csv" class="visually-hidden">
             </label>
           </div>
-          <textarea id="bulk-input" rows="7" placeholder="jordan-miller-123 | jordan@lonestarrealty.com&#10;priya-shah-456 | https://austinbuild.com | Priya Shah | Austin Build&#10;https://www.linkedin.com/in/marcus-lee-789/ | marcus@apexsupply.com&#10;(Or upload/paste a full CSV with headers)"></textarea>
+          <textarea id="bulk-input" rows="7" placeholder="jordan-miller-123 | jordan@lonestarrealty.com&#10;priya-shah-456 | https://austinbuild.com | Priya Shah | Austin Build"></textarea>
         </label>
 
         <details class="details-block" id="enrich-help">
           <summary>Have bare LinkedIn IDs only (no email or website)? See 2 zero-copy-paste options</summary>
           <div class="help-copy">
             <p><strong>Option 1 (Fully automatic in this app):</strong> Add <code>APOLLO_API_KEY=...</code> or <code>PDL_API_KEY=...</code> to local <code>.env</code>. Every bare LinkedIn ID is then enriched legally via official API and drafted automatically.</p>
-            <p><strong>Option 2 (No API key):</strong> Run your LinkedIn ID CSV through Apollo or Clay export once to attach work emails or company websites, then drop that CSV right into the box above and click <strong>Auto-enrich &amp; generate</strong>.</p>
+            <p><strong>Option 2 (No API key):</strong> Run your LinkedIn ID CSV through Apollo or Clay export once to attach work emails or company websites, then drop that CSV right into the box above and click <strong>Generate emails</strong>.</p>
           </div>
         </details>
 
@@ -77,7 +77,7 @@
 
         <div class="action-bar">
           <button type="button" id="btn-bulk-clear" class="btn btn--quiet">Clear</button>
-          <button type="submit" id="btn-bulk-go" class="btn btn--ink btn--lg">Auto-enrich &amp; generate</button>
+          <button type="submit" id="btn-bulk-go" class="btn btn--ink btn--lg">Generate emails</button>
         </div>
       </form>
 
@@ -132,9 +132,9 @@
     <!-- VIEW 2: SAVED DRAFTS & SETTINGS -->
     <section id="view-saved" role="tabpanel" aria-labelledby="tab-saved" hidden class="saved-stack">
       <div class="toolbar">
-        <div class="inline-row" style="flex: 1; min-inline-size: 240px;">
-          <input type="search" id="saved-search" aria-label="Search saved drafts" placeholder="Search name, company, email, or LinkedIn ID">
-          <select id="saved-batch-filter" aria-label="Filter by batch" style="inline-size: auto; min-inline-size: 165px;">
+        <div class="inline-row">
+          <input type="search" id="saved-search" aria-label="Search saved drafts" placeholder="Search leads">
+          <select id="saved-batch-filter" aria-label="Filter by batch">
             <option value="all">All batches</option>
           </select>
         </div>
@@ -181,8 +181,8 @@
             <button type="button" id="btn-save-model" class="btn btn--ink btn--sm">Save</button>
           </div>
           <div id="proofs-list" class="proof-list"></div>
-          <div class="proof-row" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--color-rule, #e5e1db);">
-            <span class="hint" style="margin: 0;">Reset unexported drafts back to Queued (keeps exported batches &amp; website data)</span>
+          <div class="proof-row reset-row">
+            <span class="hint">Reset unexported drafts back to Queued (keeps exported batches and website data)</span>
             <button type="button" id="btn-reset-unexported" class="btn btn--quiet btn--sm">Reset drafts</button>
           </div>
         </div>
